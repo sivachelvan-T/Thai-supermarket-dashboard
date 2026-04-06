@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Thai Supermarket Audit Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;500;600;700;900&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1528;
+    --bg3: #151c35;
+    --card: #111827;
+    --card2: #1a2235;
+    --orange: #f97316;
+    --orange2: #fb923c;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: rgba(255,255,255,0.07);
+    --glow: 0 0 40px rgba(249,115,22,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 0 40px;
+    height: 64px;
+    background: rgba(10,14,26,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    display:flex; align-items:center; gap:12px;
+  }
+  .nav-logo .logo-icon {
+    width:36px; height:36px; background: var(--orange);
+    border-radius:8px; display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+  }
+  .nav-logo span {
+    font-family:'Bebas Neue'; font-size:22px; letter-spacing:1px;
+    color: var(--text);
+  }
+  .nav-logo span b { color: var(--orange); }
+  .nav-links {
+    display:flex; gap:6px;
+  }
+  .nav-links a {
+    padding:7px 14px; border-radius:6px; font-size:13px; font-weight:500;
+    color: var(--muted); text-decoration:none; transition:.2s;
+    cursor:pointer;
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--orange); background: rgba(249,115,22,0.1); }
+  .nav-right { display:flex; align-items:center; gap:12px; }
+  .nav-badge {
+    padding:6px 16px; background: var(--orange); color:#fff;
+    border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;
+    transition:.2s;
+  }
+  .nav-badge:hover { background: var(--orange2); }
+  .theme-toggle {
+    width:36px; height:36px; border-radius:50%;
+    background: var(--bg3); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:16px;
+  }
+
+  /* ── SECTIONS ── */
+  section { display:none; min-height:100vh; padding-top:64px; }
+  section.active { display:block; }
+
+  /* ── HERO ── */
+  #home {
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(249,115,22,0.18) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 80%, rgba(59,130,246,0.10) 0%, transparent 60%),
+                var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; position:relative; overflow:hidden;
+  }
+  .hero-tag {
+    display:inline-block; border:1px solid rgba(249,115,22,0.4);
+    color: var(--orange); font-size:12px; font-weight:600; letter-spacing:2px;
+    text-transform:uppercase; padding:5px 16px; border-radius:20px;
+    margin-bottom:28px; background: rgba(249,115,22,0.08);
+  }
+  .hero-title {
+    font-family:'Bebas Neue'; font-size:clamp(56px,10vw,120px);
+    line-height:.95; letter-spacing:2px; margin-bottom:20px;
+  }
+  .hero-title span { color: var(--orange); }
+  .hero-sub {
+    font-size:16px; color: var(--muted); max-width:520px;
+    line-height:1.7; margin-bottom:48px; font-weight:400;
+  }
+  .hero-stats {
+    display:flex; gap:48px; justify-content:center; flex-wrap:wrap; margin-bottom:56px;
+  }
+  .hstat { text-align:center; }
+  .hstat-num {
+    font-family:'Bebas Neue'; font-size:52px; color: var(--orange);
+    line-height:1;
+  }
+  .hstat-num span { color: var(--text); }
+  .hstat-lbl { font-size:12px; color: var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-top:4px; }
+  .hero-btn {
+    padding:14px 36px; background: var(--orange); color:#fff;
+    border-radius:8px; font-size:15px; font-weight:700; cursor:pointer;
+    border:none; transition:.2s; letter-spacing:.5px;
+  }
+  .hero-btn:hover { background: var(--orange2); transform:translateY(-2px); box-shadow:0 8px 32px rgba(249,115,22,0.3); }
+
+  /* grid bg lines */
+  .grid-bg {
+    position:absolute; inset:0; pointer-events:none;
+    background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  /* ── SECTION INNER ── */
+  .section-inner { max-width:1300px; margin:0 auto; padding:48px 32px; }
+  .section-header { margin-bottom:36px; }
+  .section-tag {
+    display:inline-block; border:1px solid rgba(249,115,22,0.4);
+    color: var(--orange); font-size:11px; font-weight:600; letter-spacing:2px;
+    text-transform:uppercase; padding:4px 14px; border-radius:20px;
+    margin-bottom:14px; background: rgba(249,115,22,0.08);
+  }
+  .section-title {
+    font-family:'Bebas Neue'; font-size:clamp(36px,5vw,60px);
+    letter-spacing:1px; line-height:1;
+  }
+  .section-title span { color: var(--orange); }
+  .section-desc { color: var(--muted); font-size:15px; margin-top:8px; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:40px;
+  }
+  .kpi-card {
+    background: var(--card); border:1px solid var(--border);
+    border-radius:12px; padding:22px 20px; position:relative; overflow:hidden;
+    transition:.25s;
+  }
+  .kpi-card:hover { border-color: rgba(249,115,22,0.3); transform:translateY(-2px); box-shadow: var(--glow); }
+  .kpi-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: var(--orange);
+  }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.blue::before { background: var(--blue); }
+  .kpi-card.yellow::before { background: var(--yellow); }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-lbl { font-size:11px; color: var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; }
+  .kpi-val {
+    font-family:'Bebas Neue'; font-size:42px; line-height:1; color: var(--orange);
+  }
+  .kpi-val.green { color: var(--green); }
+  .kpi-val.blue { color: var(--blue); }
+  .kpi-val.yellow { color: var(--yellow); }
+  .kpi-sub { font-size:12px; color: var(--muted); margin-top:6px; }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px;
+  }
+  .chart-card {
+    background: var(--card); border:1px solid var(--border);
+    border-radius:14px; padding:24px; transition:.25s;
+    position:relative; overflow:hidden;
+  }
+  .chart-card:hover { border-color: rgba(249,115,22,0.25); box-shadow: 0 4px 32px rgba(0,0,0,0.4); }
+  .chart-card-title {
+    font-family:'Barlow Condensed'; font-size:14px; font-weight:600;
+    text-transform:uppercase; letter-spacing:1px; color: var(--muted);
+    margin-bottom:4px;
+  }
+  .chart-card-sub { font-size:12px; color: rgba(148,163,184,0.5); margin-bottom:20px; }
+  .chart-wrap { position:relative; height:220px; }
+  .chart-wrap.sm { height:180px; }
+  .chart-wrap.gauge { height:160px; }
+
+  /* Gauge */
+  .gauge-container { position:relative; height:160px; display:flex; align-items:center; justify-content:center; }
+  .gauge-val {
+    position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+    font-family:'Bebas Neue'; font-size:36px; color: var(--green);
+  }
+  .gauge-lbl { position:absolute; bottom:-4px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--muted); white-space:nowrap; }
+
+  /* divider */
+  .section-divider {
+    border:none; border-top:1px solid var(--border); margin:0;
+  }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius:3px; }
+
+  /* responsive */
+  @media(max-width:600px){
+    nav { padding:0 16px; }
+    .nav-links { display:none; }
+    .section-inner { padding:32px 16px; }
+    .hero-stats { gap:24px; }
+    .hstat-num { font-size:36px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="logo-icon">🛒</div>
+    <span>THAI <b>SUPERMARKET</b></span>
+  </div>
+  <div class="nav-links">
+    <a class="active" onclick="show('home',this)">Home</a>
+    <a onclick="show('s1',this)">Cleanliness</a>
+    <a onclick="show('s2',this)">Inventory</a>
+    <a onclick="show('s3',this)">Pricing</a>
+    <a onclick="show('s4',this)">Staff</a>
+    <a onclick="show('s5',this)">Experience</a>
+    <a onclick="show('s6',this)">Safety</a>
+  </div>
+  <div class="nav-right">
+    <div class="theme-toggle" id="themeBtn" onclick="toggleTheme()">🌙</div>
+    <div class="nav-badge" onclick="show('s1',document.querySelector('.nav-links a:nth-child(2)'))">→ View Audit</div>
+  </div>
+</nav>
+
+<!-- ══════════════ HOME ══════════════ -->
+<section id="home" class="active">
+  <div class="grid-bg"></div>
+  <div style="position:relative;z-index:1;padding:0 20px;max-width:900px;margin:0 auto;padding-top:80px">
+    <div class="hero-tag">📋 Operations & Quality Audit Report 2025</div>
+    <h1 class="hero-title">THAI<br/><span>SUPERMARKET</span><br/>AUDIT</h1>
+    <p class="hero-sub">A comprehensive 30-question audit across 6 operational sections — tracking cleanliness, inventory, billing, staff, customer experience, and safety compliance.</p>
+    <div class="hero-stats">
+      <div class="hstat"><div class="hstat-num">20<span>+</span></div><div class="hstat-lbl">Audit Responses</div></div>
+      <div class="hstat"><div class="hstat-num">85<span>%</span></div><div class="hstat-lbl">Overall Rating</div></div>
+      <div class="hstat"><div class="hstat-num">6<span></span></div><div class="hstat-lbl">Audit Sections</div></div>
+      <div class="hstat"><div class="hstat-num">30<span></span></div><div class="hstat-lbl">Questions</div></div>
+    </div>
+    <button class="hero-btn" onclick="show('s1',document.querySelectorAll('.nav-links a')[1])">🔍 Explore Full Audit →</button>
+  </div>
+</section>
+
+<!-- ══════════════ S1: CLEANLINESS ══════════════ -->
+<section id="s1">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Section 01</div>
+      <h2 class="section-title">🧼 Cleanliness <span>& Hygiene</span></h2>
+      <p class="section-desc">Evaluating store cleanliness, shelf upkeep, waste management, staff hygiene, and overall hygiene compliance.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-lbl">Hygiene Score</div><div class="kpi-val green">88%</div><div class="kpi-sub">Excellent compliance</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Clean Shelves</div><div class="kpi-val">90%</div><div class="kpi-sub">18/20 responses</div></div>
+      <div class="kpi-card yellow"><div class="kpi-lbl">Waste Managed</div><div class="kpi-val yellow">85%</div><div class="kpi-sub">Above target</div></div>
+      <div class="kpi-card blue"><div class="kpi-lbl">Staff Hygiene</div><div class="kpi-val blue">92%</div><div class="kpi-sub">High compliance</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card"><div class="chart-card-title">Store Cleanliness Level</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c1_1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Shelf Cleanliness</div><div class="chart-card-sub">Donut Chart</div><div class="chart-wrap"><canvas id="c1_2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Waste Management Efficiency</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c1_3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Staff Hygiene Compliance</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c1_4"></canvas></div></div>
+      <div class="chart-card" style="grid-column:span 2">
+        <div class="chart-card-title">Overall Hygiene Rating</div>
+        <div class="chart-card-sub">Gauge</div>
+        <div class="gauge-container">
+          <canvas id="c1_5" width="300" height="160"></canvas>
+          <div class="gauge-val" id="gaugeVal1">88%</div>
+          <div class="gauge-lbl">Overall Hygiene Score</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ S2: INVENTORY ══════════════ -->
+<section id="s2">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Section 02</div>
+      <h2 class="section-title">📦 Product <span>Availability & Inventory</span></h2>
+      <p class="section-desc">Tracking product availability, out-of-stock frequency, variety, replenishment speed, and expired product detection.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-lbl">Stock Rate</div><div class="kpi-val green">87%</div><div class="kpi-sub">Fully available</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Out-of-Stock</div><div class="kpi-val">8%</div><div class="kpi-sub">Within target</div></div>
+      <div class="kpi-card blue"><div class="kpi-lbl">Variety Score</div><div class="kpi-val blue">83%</div><div class="kpi-sub">Good range</div></div>
+      <div class="kpi-card yellow"><div class="kpi-lbl">Expired Detected</div><div class="kpi-val yellow">5%</div><div class="kpi-sub">Low — positive</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card"><div class="chart-card-title">Essential Product Availability</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c2_1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Out-of-Stock Frequency</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c2_2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Product Variety</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c2_3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Inventory Replenishment Speed</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c2_4"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Expired Product Detection</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c2_5"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ S3: PRICING ══════════════ -->
+<section id="s3">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Section 03</div>
+      <h2 class="section-title">💰 Pricing <span>& Billing</span></h2>
+      <p class="section-desc">Assessing price clarity, billing accuracy, discounts, checkout speed, and digital payment adoption.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-lbl">Billing Accuracy</div><div class="kpi-val green">91%</div><div class="kpi-sub">Highly accurate</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Price Clarity</div><div class="kpi-val">86%</div><div class="kpi-sub">Clear labels</div></div>
+      <div class="kpi-card blue"><div class="kpi-lbl">Digital Pay</div><div class="kpi-val blue">78%</div><div class="kpi-sub">Adoption rate</div></div>
+      <div class="kpi-card yellow"><div class="kpi-lbl">Checkout Speed</div><div class="kpi-val yellow">82%</div><div class="kpi-sub">Fast checkout</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card"><div class="chart-card-title">Price Display Clarity</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c3_1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Billing Accuracy</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c3_2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Discount Availability</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c3_3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Checkout Speed</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c3_4"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Digital Payment Usage</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c3_5"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ S4: STAFF ══════════════ -->
+<section id="s4">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Section 04</div>
+      <h2 class="section-title">👨‍💼 Staff <span>& Customer Service</span></h2>
+      <p class="section-desc">Measuring staff helpfulness, availability, customer support quality, complaint resolution, and professionalism.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-lbl">Helpfulness</div><div class="kpi-val green">89%</div><div class="kpi-sub">Staff rated excellent</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Availability</div><div class="kpi-val">84%</div><div class="kpi-sub">Staff on floor</div></div>
+      <div class="kpi-card blue"><div class="kpi-lbl">Resolution Time</div><div class="kpi-val blue">80%</div><div class="kpi-sub">Fast resolution</div></div>
+      <div class="kpi-card yellow"><div class="kpi-lbl">Professionalism</div><div class="kpi-val yellow">93%</div><div class="kpi-sub">High standard</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card"><div class="chart-card-title">Staff Helpfulness</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c4_1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Staff Availability</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c4_2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Customer Support Efficiency</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c4_3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Complaint Resolution Time</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c4_4"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Staff Professionalism</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c4_5"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ S5: EXPERIENCE ══════════════ -->
+<section id="s5">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Section 05</div>
+      <h2 class="section-title">🛒 Customer <span>Experience</span></h2>
+      <p class="section-desc">Evaluating store navigation, billing wait times, shopping experience, product visibility, and crowd management.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-lbl">Satisfaction</div><div class="kpi-val green">86%</div><div class="kpi-sub">Very satisfied</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Navigation</div><div class="kpi-val">88%</div><div class="kpi-sub">Easy to navigate</div></div>
+      <div class="kpi-card blue"><div class="kpi-lbl">Wait Time</div><div class="kpi-val blue">79%</div><div class="kpi-sub">Acceptable</div></div>
+      <div class="kpi-card yellow"><div class="kpi-lbl">Visibility</div><div class="kpi-val yellow">84%</div><div class="kpi-sub">Products easy to find</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card"><div class="chart-card-title">Store Layout Navigation</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c5_1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Waiting Time at Billing</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c5_2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Shopping Experience Rating</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c5_3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Product Visibility</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c5_4"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Crowd Management</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c5_5"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ S6: SAFETY ══════════════ -->
+<section id="s6">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">Section 06</div>
+      <h2 class="section-title">❄️ Storage <span>& Safety</span></h2>
+      <p class="section-desc">Inspecting perishable storage, temperature control, fire safety, equipment maintenance, and regulatory safety compliance.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card green"><div class="kpi-lbl">Safety Score</div><div class="kpi-val green">87%</div><div class="kpi-sub">Fully compliant</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Temp Control</div><div class="kpi-val">85%</div><div class="kpi-sub">Within range</div></div>
+      <div class="kpi-card blue"><div class="kpi-lbl">Fire Safety</div><div class="kpi-val blue">90%</div><div class="kpi-sub">Ready</div></div>
+      <div class="kpi-card yellow"><div class="kpi-lbl">Equipment</div><div class="kpi-val yellow">83%</div><div class="kpi-sub">Maintained</div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-card"><div class="chart-card-title">Perishable Storage Condition</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c6_1"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Temperature Control</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c6_2"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Fire Safety Readiness</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c6_3"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Equipment Maintenance</div><div class="chart-card-sub">Bar Chart</div><div class="chart-wrap"><canvas id="c6_4"></canvas></div></div>
+      <div class="chart-card"><div class="chart-card-title">Safety Compliance Level</div><div class="chart-card-sub">Pie Chart</div><div class="chart-wrap"><canvas id="c6_5"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ── Navigation ──
+function show(id, el) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+  initCharts();
+}
+
+// ── Theme ──
+let dark = true;
+function toggleTheme() {
+  dark = !dark;
+  document.body.style.filter = dark ? '' : 'invert(1) hue-rotate(180deg)';
+  document.getElementById('themeBtn').textContent = dark ? '🌙' : '☀️';
+}
+
+// ── Chart Defaults ──
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+
+const C = {
+  green:'#10b981', blue:'#3b82f6', orange:'#f97316', yellow:'#f59e0b', red:'#ef4444',
+  teal:'#14b8a6', purple:'#8b5cf6', pink:'#ec4899',
+  muted:'rgba(148,163,184,0.2)'
+};
+
+function pie(id, labels, data, colors, type='pie') {
+  const ctx = document.getElementById(id);
+  if(!ctx || ctx._chart) return;
+  ctx._chart = new Chart(ctx, {
+    type: type,
+    data: {
+      labels,
+      datasets:[{ data, backgroundColor:colors, borderColor:'rgba(255,255,255,0.05)', borderWidth:2, hoverOffset:8 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:'bottom', labels:{ padding:12, font:{size:11}, boxWidth:10 }},
+        tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.raw} responses` }}
+      }
+    }
+  });
+}
+
+function bar(id, labels, data, colors) {
+  const ctx = document.getElementById(id);
+  if(!ctx || ctx._chart) return;
+  ctx._chart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels,
+      datasets:[{
+        data, backgroundColor:colors||[C.orange,C.green,C.blue,C.yellow,C.red],
+        borderRadius:6, borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.raw} responses`}}},
+      scales:{
+        x:{ grid:{color:'rgba(255,255,255,0.04)'}, ticks:{font:{size:10}} },
+        y:{ grid:{color:'rgba(255,255,255,0.04)'}, beginAtZero:true, ticks:{stepSize:5} }
+      }
+    }
+  });
+}
+
+function gauge(id, val) {
+  const ctx = document.getElementById(id);
+  if(!ctx || ctx._chart) return;
+  const remaining = 100 - val;
+  ctx._chart = new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      datasets:[{
+        data:[val, remaining],
+        backgroundColor:[C.green, 'rgba(255,255,255,0.05)'],
+        borderColor:'transparent', borderWidth:0,
+        circumference:180, rotation:270
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{enabled:false}},
+      cutout:'78%'
+    }
+  });
+}
+
+let chartsInitialized = false;
+function initCharts() {
+  if(chartsInitialized) return;
+  chartsInitialized = true;
+  setTimeout(() => {
+    // S1
+    pie('c1_1',['Excellent','Good','Average','Poor'],[8,10,2,0],[C.green,C.blue,C.yellow,C.red]);
+    pie('c1_2',['Excellent','Good','Average','Poor'],[9,8,2,1],[C.teal,C.blue,C.yellow,C.red],'doughnut');
+    bar('c1_3',['Excellent','Good','Average','Poor'],[7,9,3,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c1_4',['Excellent','Good','Average','Poor'],[10,7,2,1],[C.green,C.orange,C.yellow,C.red]);
+    gauge('c1_5',88);
+    // S2
+    pie('c2_1',['Fully Available','Mostly Available','Partially Available','Not Available'],[14,4,1,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c2_2',['Rare','Occasional','Frequent','Very Frequent'],[14,4,1,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c2_3',['Excellent','Good','Average','Poor'],[8,9,2,1],[C.teal,C.blue,C.yellow,C.red]);
+    bar('c2_4',['< 1 hr','1-2 hrs','2-4 hrs','> 4 hrs'],[12,5,2,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c2_5',['None Found','1-2 Items','3-5 Items','> 5 Items'],[14,4,1,1],[C.green,C.blue,C.yellow,C.red]);
+    // S3
+    pie('c3_1',['Very Clear','Clear','Unclear','Missing'],[10,8,1,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c3_2',['Accurate','Minor Errors','Frequent Errors'],[16,3,1],[C.green,C.yellow,C.red]);
+    pie('c3_3',['Many Discounts','Some Discounts','Few Discounts','None'],[8,8,3,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c3_4',['< 2 min','2-5 min','5-10 min','> 10 min'],[10,7,2,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c3_5',['UPI/QR','Card','Wallet','Cash Only'],[9,6,3,2],[C.blue,C.purple,C.teal,C.muted]);
+    // S4
+    pie('c4_1',['Excellent','Good','Average','Poor'],[9,9,1,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c4_2',['Always','Usually','Sometimes','Rarely'],[12,6,1,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c4_3',['Excellent','Good','Average','Poor'],[8,9,2,1],[C.teal,C.green,C.yellow,C.red]);
+    bar('c4_4',['< 5 min','5-15 min','15-30 min','> 30 min'],[13,5,1,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c4_5',['Excellent','Good','Average','Poor'],[11,7,1,1],[C.green,C.blue,C.yellow,C.red]);
+    // S5
+    pie('c5_1',['Very Easy','Easy','Moderate','Difficult'],[10,8,1,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c5_2',['< 2 min','2-5 min','5-10 min','> 10 min'],[9,7,3,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c5_3',['Very Satisfied','Satisfied','Neutral','Unsatisfied'],[9,8,2,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c5_4',['Excellent','Good','Average','Poor'],[8,9,2,1],[C.teal,C.blue,C.yellow,C.red]);
+    bar('c5_5',['Excellent','Good','Average','Poor'],[7,9,3,1],[C.green,C.blue,C.yellow,C.red]);
+    // S6
+    pie('c6_1',['Fully Compliant','Mostly Compliant','Needs Improvement','Non-Compliant'],[10,8,1,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c6_2',['Optimal','Acceptable','Slightly Off','Out of Range'],[11,7,1,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c6_3',['Fully Ready','Mostly Ready','Needs Work','Not Ready'],[11,7,1,1],[C.green,C.blue,C.yellow,C.red]);
+    bar('c6_4',['Up to Date','Minor Issues','Needs Service','Broken'],[12,5,2,1],[C.green,C.blue,C.yellow,C.red]);
+    pie('c6_5',['Fully Compliant','Mostly Compliant','Needs Improvement','Non-Compliant'],[10,8,1,1],[C.green,C.teal,C.yellow,C.red]);
+  }, 100);
+}
+</script>
+</body>
+</html>
